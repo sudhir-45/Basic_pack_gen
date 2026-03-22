@@ -3,6 +3,7 @@
 #include <string>
 #include <sstream>
 #include <filesystem>
+#include <vector>
 
 using namespace std;
 namespace fs = std::filesystem;
@@ -46,26 +47,69 @@ void create_main_folders(int pack_type, string pack_name)
 {
     try
     {
-        string bp_folder = pack_name + "/" + pack_name + " BP";
-        string rp_folder = pack_name + "/" + pack_name + " RP";
+        string bp_folder = pack_name + "/" + pack_name + "_BP";
+        string rp_folder = pack_name + "/" + pack_name + "_RP";
         if (pack_type == 1)
         {
-            fs::create_directory(pack_name);
-            fs::create_directory(bp_folder);
-            fs::create_directory(rp_folder);
+            fs::create_directories(bp_folder);
+            fs::create_directories(rp_folder);
         }
         else if (pack_type == 2)
         {
-            fs::create_directory(bp_folder);
+            fs::create_directories(bp_folder);
         }
         else
         {
-            fs::create_directory(rp_folder);
+            fs::create_directories(rp_folder);
         }
     }
     catch (const std::exception &e)
     {
         std::cerr << e.what() << '\n';
+    }
+}
+
+vector<string> bp_default_folders = {
+    "animation_controllers", "animations", "blocks", "cameras", 
+    "dialogue", "entities", "features", "feature_rules", "functions", 
+    "items", "loot_tables", "recipes", "scripts", "spawn_rules", 
+    "structures", "texts", "trading"
+};
+
+vector<string> rp_default_folders = {
+    "animation_controllers", "animations", "attachables", "blocks", 
+    "entity", "fogs", "font", "items", "materials", "models", "particles", 
+    "render_controllers", "sounds", "texts", "textures", "ui"
+};
+
+vector<string> select_subfolders(const string& pack_type, const vector<string>& default_folders) {
+    cout << "\nChoose the sub-folders for " << pack_type << " (space-separated numbers, or 'all'): \n";
+    for (size_t i = 0; i < default_folders.size(); ++i) {
+        cout << i + 1 << ". " << default_folders[i] << "\n";
+    }
+    cout << "Selection: ";
+    
+    string input;
+    getline(cin, input);
+    
+    if (input == "all" || input == "ALL" || input == "All") {
+        return default_folders;
+    }
+    
+    vector<string> selected;
+    istringstream iss(input);
+    int idx;
+    while (iss >> idx) {
+        if (idx >= 1 && idx <= default_folders.size()) {
+            selected.push_back(default_folders[idx - 1]);
+        }
+    }
+    return selected;
+}
+
+void create_sub_folders(const string& base_path, const vector<string>& folders) {
+    for (const auto& folder : folders) {
+        fs::create_directories(base_path + "/" + folder);
     }
 }
 
@@ -78,18 +122,24 @@ int main()
     cin >> pack_name;
     cout << "Enter the description of pack: ";
     cin >> pack_desc;
+    cin.ignore(10000, '\n'); // clear remaining newline from cin buffer
+
     create_main_folders(pack_type, pack_name);
     
-    // select files for bp/rp
-    cout << "Choose the folders for bp" << endl;
-    cout << "" << endl;
-    cout << "" << endl;
+    string bp_folder = pack_name + "/" + pack_name + "_BP";
+    string rp_folder = pack_name + "/" + pack_name + "_RP";
+
+    if (pack_type == 1 || pack_type == 2) {
+        vector<string> bp_selected = select_subfolders("BP", bp_default_folders);
+        create_sub_folders(bp_folder, bp_selected);
+    }
+
+    if (pack_type == 1 || pack_type == 3) {
+        vector<string> rp_selected = select_subfolders("RP", rp_default_folders);
+        create_sub_folders(rp_folder, rp_selected);
+    }
+
+    cout << "\nFolder generation complete!\n";
 
     return 0;
 }
-
-// heres a plan today's goal make the basic folder structure gen
-/*
-1. Get input about which pack type(string) and what files to include(? )
-
-*/
